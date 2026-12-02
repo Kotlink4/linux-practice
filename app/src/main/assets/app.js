@@ -4,6 +4,8 @@ const escapeText = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','
 const shelf = byId('library'), detail = byId('detail'), practice = byId('practice');
 const groups = {linux: 'Linux', psql: 'PostgreSQL · psql', docker: 'Docker'};
 const allCards = [...cards, ...toolCards];
+const practiceCards = allCards.filter(card => card.answers?.length);
+const practiceCatalog = new Map(practiceCards.map(card => [card.name, card]));
 const catalog = new Map(allCards.map(c => [c.name, c]));
 const cardRoutes = new Map(allCards.map(c => [encodeURIComponent(c.name), c]));
 const store = 'linux-practice-v1';
@@ -57,7 +59,7 @@ function restoreRound(group, mode, pool) {
   return null;
 }
 for (const group of Object.keys(groups)) {
-  typingRounds.set(group, restoreRound(group, 'typing', catalog));
+  typingRounds.set(group, restoreRound(group, 'typing', practiceCatalog));
   labRounds.set(group, restoreRound(group, 'terminal', labCatalog));
 }
 function persist(mode, data, rounds) {
@@ -77,7 +79,7 @@ function shuffle(items) {
   return result;
 }
 function start(ids) {
-  round={ids:ids || shuffle(groupItems(allCards)).slice(0,preferences.count).map(c=>c.name),results:[],draft:'',hint:false,solved:false,feedback:''};
+  round={ids:ids || shuffle(groupItems(practiceCards)).slice(0,preferences.count).map(c=>c.name),results:[],draft:'',hint:false,solved:false,feedback:''};
   save(); drawPractice();
 }
 for(const topic of new Set(cards.map(c=>c.topic))) byId('theme').add(new Option(topic[0].toUpperCase()+topic.slice(1),topic));
@@ -85,7 +87,7 @@ function list() {
   const group = byId('libraryGroup').value;
   const q=byId('query').value.trim().toLowerCase(), topic=group==='linux' ? byId('theme').value : '';
   byId('theme').hidden = group !== 'linux';
-  const found=allCards.filter(c=>groupOf(c)===group&&(!topic||topic===c.topic)&&[c.name,c.desc,c.note,c.topic].join(' ').toLowerCase().includes(q));
+  const found=allCards.filter(c=>groupOf(c)===group&&(!topic||topic===c.topic)&&[c.name,c.syntax,c.desc,c.note,c.topic].join(' ').toLowerCase().includes(q));
   byId('count').textContent=found.length?'Команд в списке · '+found.length:'Совпадений нет. Измените запрос или тему.';
   byId('list').innerHTML=found.map(c=>'<a class="row" href="'+cardLink(c.name)+'"><b>'+escapeText(c.name)+'</b><span>'+escapeText(c.desc)+'</span><i aria-hidden="true">›</i></a>').join('');
 }
@@ -94,7 +96,7 @@ byId('libraryGroup').onchange=list;
 function card(c) {
   byId('libraryGroup').value = groupOf(c);
   const options = c.opts.length ? '<dl>'+c.opts.map(([k,v])=>'<div><dt><code>'+escapeText(k)+'</code></dt><dd>'+escapeText(v)+'</dd></div>').join('')+'</dl>' : '<p>Без опций.</p>';
-  detail.innerHTML='<a href="#library">← Все команды</a><article><small>'+escapeText(c.topic)+'</small><h2 class="cmd">'+escapeText(c.name)+'</h2><h3>Синтаксис команды</h3><code>'+escapeText(c.syntax)+'</code><h3>Описание</h3><p>'+escapeText(c.desc)+'</p><h3>Опции</h3>'+options+'<h3>Примеры</h3><pre><b aria-hidden="true">'+escapeText(c.prompt || '$')+' </b>'+escapeText(c.example)+'</pre><p>'+escapeText(c.note)+'</p></article>';
+  detail.innerHTML='<a href="#library">← Все команды</a><article><small>'+escapeText(c.topic)+'</small><h2 class="cmd">'+escapeText(c.name)+'</h2><h3>Синтаксис команды</h3><code>'+escapeText(c.syntax).replace(/\n/g,'<br>')+'</code><h3>Описание</h3><p>'+escapeText(c.desc)+'</p><h3>Опции</h3>'+options+'<h3>Примеры</h3><pre><b aria-hidden="true">'+escapeText(c.prompt || '$')+' </b>'+escapeText(c.example)+'</pre><p>'+escapeText(c.note)+'</p></article>';
 }
 // Only parse the limited answer forms used in these exercises. Never invoke a shell.
 function normalized(input) {
@@ -111,7 +113,7 @@ function normalized(input) {
   return JSON.stringify([name,flags.sort(),args]);
 }
 function drawPractice() {
-  if(!round){practice.innerHTML='<article><a href="#practice">← Режимы практики</a><h2>Ввод команд · '+groups[activeGroup]+'</h2><p>Заданий за занятие · '+Math.min(preferences.count, groupItems(allCards).length)+'</p><button id="begin">Начать занятие</button></article>';byId('begin').onclick=()=>start();return;}
+  if(!round){practice.innerHTML='<article><a href="#practice">← Режимы практики</a><h2>Ввод команд · '+groups[activeGroup]+'</h2><p>Заданий за занятие · '+Math.min(preferences.count, groupItems(practiceCards).length)+'</p><button id="begin">Начать занятие</button></article>';byId('begin').onclick=()=>start();return;}
   const n=round.results.length, total=round.ids.length;
   if(n===total){
     const hard=round.ids.filter((id,i)=>round.results[i]!=='self');
