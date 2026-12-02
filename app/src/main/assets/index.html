@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Linux Практика</title><link rel="stylesheet" href="app.css"></head>
+<body><main>
+<header><span class="logo" aria-hidden="true">❯_</span><h1>Linux Практика</h1><button type="button" class="header-action" id="settingsButton" aria-label="Настройки"><span id="settingsIcon"><svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+  <circle cx="12" cy="12" r="3" />
+</svg></span><span id="settingsBack" hidden><svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" />
+</svg></span></button></header>
+<nav aria-label="Разделы"><a href="#library" id="bookTab">Справочник</a><a href="#practice" id="practiceTab">Практика</a></nav>
+<section id="library"><h2>Справочник команд</h2><label for="libraryGroup">Раздел</label><select id="libraryGroup"><option value="linux">Linux</option><option value="psql">PostgreSQL · psql</option><option value="docker">Docker</option></select><input id="query" type="search" aria-label="Поиск по команде или описанию" placeholder="Команда или описание"><select id="theme" aria-label="Тема Linux"><option value="">Все темы</option></select><p class="muted" id="count"></p><div id="list"></div></section>
+<section id="detail" hidden></section>
+<section id="practice" hidden></section>
+<section id="settings" hidden><article><h2>Настройки</h2>
+<label for="appTheme">Тема приложения</label><select id="appTheme"><option value="system">Как на телефоне</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+<label for="appAccent">Цвет акцента</label><select id="appAccent"><option value="green">Зелёный</option><option value="blue">Синий</option><option value="violet">Фиолетовый</option><option value="amber">Янтарный</option></select>
+<label for="taskCount">Заданий за занятие</label><select id="taskCount"></select>
+<p class="muted">Количество применяется со следующего занятия. Если в разделе меньше заданий, занятие включает все доступные.</p>
+<button id="checkUpdate" type="button" class="secondary" hidden>Проверить обновления</button></article></section>
+</main><script src="cards.js"></script><script src="labs.js"></script><script src="tools.js"></script><script src="app.js"></script></body></html>
