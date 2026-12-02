@@ -21,10 +21,14 @@ public final class MainActivity extends Activity {
     private WebView page;
     private final ExecutorService updates = Executors.newSingleThreadExecutor();
     private boolean checkingUpdate;
+    private boolean manualUpdateRequested;
+    private boolean startupCheckPending;
+    private boolean foreground;
 
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        startupCheckPending = state == null;
         page = new WebView(this);
         container = new android.widget.FrameLayout(this);
         container.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -54,35 +58,41 @@ public final class MainActivity extends Activity {
 
     public final class Updates {
         @JavascriptInterface public void check() {
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed() || checkingUpdate) return;
-                checkingUpdate = true;
-                updates.execute(() -> {
-                    ReleaseCheck.Result release = null;
-                    String message;
-                    try (BufferedReader config = new BufferedReader(new InputStreamReader(
-                        getAssets().open("github-release.txt"), StandardCharsets.UTF_8))) {
-                        String repo = config.readLine();
-                        if (repo == null || repo.trim().isEmpty()) throw new IOException();
-                        String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-                        release = ReleaseCheck.latest(repo.trim(), version);
-                        message = release == null ? "Установлена актуальная версия." : "Доступна версия " + release.version + ".";
-                    } catch (java.io.FileNotFoundException e) {
-                        message = "Канал обновлений для этой сборки ещё не настроен.";
-                    } catch (Exception e) {
-                        message = "Не удалось проверить обновления. Проверьте подключение и повторите попытку.";
-                    }
-                    ReleaseCheck.Result result = release;
-                    String status = message;
-                    runOnUiThread(() -> showUpdate(status, result));
-                });
-            });
+            runOnUiThread(() -> checkForUpdate(true));
         }
+    }
+
+    private void checkForUpdate(boolean manual) {
+        if (isFinishing() || isDestroyed()) return;
+        manualUpdateRequested |= manual;
+        if (checkingUpdate) return;
+        checkingUpdate = true;
+        updates.execute(() -> {
+            ReleaseCheck.Result release = null;
+            String message;
+            try (BufferedReader config = new BufferedReader(new InputStreamReader(
+                getAssets().open("github-release.txt"), StandardCharsets.UTF_8))) {
+                String repo = config.readLine();
+                if (repo == null || repo.trim().isEmpty()) throw new IOException();
+                String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                release = ReleaseCheck.latest(repo.trim(), version);
+                message = release == null ? "Установлена актуальная версия." : "Доступна версия " + release.version + ".";
+            } catch (java.io.FileNotFoundException e) {
+                message = "Канал обновлений для этой сборки ещё не настроен.";
+            } catch (Exception e) {
+                message = "Не удалось проверить обновления. Проверьте подключение и повторите попытку.";
+            }
+            ReleaseCheck.Result result = release;
+            String status = message;
+            runOnUiThread(() -> showUpdate(status, result));
+        });
     }
 
     private void showUpdate(String message, ReleaseCheck.Result release) {
         checkingUpdate = false;
-        if (isFinishing() || isDestroyed()) return;
+        boolean manual = manualUpdateRequested;
+        manualUpdateRequested = false;
+        if (!foreground || isFinishing() || isDestroyed() || (release == null && !manual)) return;
         AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Обновления").setMessage(message);
         if (release == null) dialog.setPositiveButton("ОК", null);
         else dialog.setNegativeButton("Позже", null).setPositiveButton("Скачать APK", (view, which) -> {
@@ -122,7 +132,17 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        foreground = true;
         if (page != null) page.evaluateJavascript("window.refreshTheme && window.refreshTheme()", null);
+        if (startupCheckPending) {
+            startupCheckPending = false;
+            checkForUpdate(false);
+        }
+    }
+
+    @Override protected void onPause() {
+        foreground = false;
+        super.onPause();
     }
 
     @Override public void onBackPressed() {
